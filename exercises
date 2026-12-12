@@ -1,1 +1,27 @@
-before: 
+Exercise1:
+import sys
+from pyspark import SparkContext, SparkConf
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2:
+        print("Usage: wordcount <input_folder>", file=sys.stderr)
+        sys.exit(-1)
+
+    conf = SparkConf().setAppName("ex1-word-count-5-tasks")
+    sc = SparkContext(conf=conf)
+
+    text_file = sc.textFile("hdfs://" + sys.argv[1])
+    # numPartitions=5 -> the stage after the shuffle (stage 2) runs 5 tasks
+    counts = text_file.flatMap(lambda line: line.split(" ")) \
+        .map(lambda word: (word, 1)) \
+        .reduceByKey(lambda a, b: a + b, 5) \
+        .filter(lambda x: len(x[0]) > 5)
+
+    print("Partitions in second stage:", counts.getNumPartitions())
+
+    lst = counts.takeOrdered(40, key=lambda x: -x[1])
+    print("------------------------------------------")
+    print(*lst, sep="\n")
+    print("------------------------------------------")
+
+
