@@ -1,0 +1,39 @@
+## Exercise 5
+
+### Q1 - Code
+New program `count_words_in_line.py`. Each line is mapped to a pair `(number_of_words, line)`, and `reduce()` keeps the pair with the most words.
+
+```python
+import sys
+from pyspark import SparkContext, SparkConf
+
+def more_words(a, b):
+    # a and b are (number_of_words, line) - keep the line with more words
+    return a if a[0] >= b[0] else b
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2:
+        print("Usage: count_words_in_line <bucket_name>", file=sys.stderr)
+        sys.exit(-1)
+
+    conf = SparkConf().setAppName("count_words_in_line")
+    sc = SparkContext(conf=conf)
+
+    lines = sc.textFile("s3a://" + sys.argv[1])
+
+    # split() splits on any whitespace and ignores empty strings
+    best = lines.map(lambda line: (len(line.split()), line)) \
+        .reduce(more_words)
+
+    print("------------------------------------------")
+    print("Max number of words in a line:", best[0])
+    print("The line:", best[1])
+    print("------------------------------------------")
+```
+
+Run: `spark-submit count_words_in_line.py ofir-2390-3712-2456/`
+
+### Q2 - Output
+The line with the most words has **51 words**:
+
+![Exercise 5 - output](ex5_output.png)
