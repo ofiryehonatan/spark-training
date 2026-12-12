@@ -1,0 +1,44 @@
+## Exercise 4
+
+### Q1 - Code
+Finds the longest word using Spark's `reduce()`:
+1. A comma or dot at the end of a word is removed before counting (`rstrip(".,")`), so those words are cleaned and kept, not filtered out.
+2. Only words made of letters only are kept (`^[A-Za-z]+$`), so words with `-`, `:` or other characters are not valid.
+3. `reduce()` compares two words at a time and keeps the longer one. For ties it keeps the alphabetically first one, so the result is stable.
+
+```python
+import sys
+import re
+from pyspark import SparkContext, SparkConf
+
+ALPHA = re.compile(r"^[A-Za-z]+$")
+
+def longer(a, b):
+    # keep the word with more letters (ties -> alphabetical order, for a stable result)
+    if len(a) != len(b):
+        return a if len(a) > len(b) else b
+    return min(a, b)
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2:
+        print("Usage: longest_word <bucket_name>", file=sys.stderr)
+        sys.exit(-1)
+
+    conf = SparkConf().setAppName("ex4-longest-word")
+    sc = SparkContext(conf=conf)
+
+    text_file = sc.textFile("s3a://" + sys.argv[1])
+
+    longest = text_file.flatMap(lambda line: line.split()) \
+        .map(lambda w: w.rstrip(".,")) \
+        .filter(lambda w: ALPHA.match(w) is not None) \
+        .reduce(longer)
+
+    print("------------------------------------------")
+    print("Longest word:", longest)
+    print("Number of letters:", len(longest))
+    print("------------------------------------------")
+```
+
+Run: `spark-submit ex4.py ofir-2390-3712-2456/`
+
