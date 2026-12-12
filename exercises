@@ -24,4 +24,5 @@ if __name__ == "__main__":
     print(*lst, sep="\n")
     print("------------------------------------------")
 
+the print screen is in OfirSparksExercise.png
 
