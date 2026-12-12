@@ -1,0 +1,45 @@
+## Exercise 2
+
+### Q1 - Code
+Changes from the original program:
+- **a.** Added a count of all distinct words (not only words longer than 5 letters), printed at the end.
+- **b.** Added `cache()` on the `words` RDD. It is used by two actions (`takeOrdered` and `count`), so caching it prevents Spark from reading the files from disk a second time. Empty strings created by `split(" ")` are filtered out, since they are not real words.
+
+```python
+import sys
+from pyspark import SparkContext, SparkConf
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2:
+        print("Usage: wordcount <input_folder>", file=sys.stderr)
+        sys.exit(-1)
+
+    conf = SparkConf().setAppName("ex2-distinct-words-cache")
+    sc = SparkContext(conf=conf)
+
+    text_file = sc.textFile("hdfs://" + sys.argv[1])
+
+    # words is used by two actions (takeOrdered + count),
+    # so we cache it to avoid reading the files from disk again
+    words = text_file.flatMap(lambda line: line.split(" ")) \
+        .filter(lambda w: w != "") \
+        .cache()
+
+    counts = words.map(lambda word: (word, 1)) \
+        .reduceByKey(lambda a, b: a + b) \
+        .filter(lambda x: len(x[0]) > 5)
+
+    lst = counts.takeOrdered(40, key=lambda x: -x[1])
+    print("------------------------------------------")
+    print(*lst, sep="\n")
+    print("------------------------------------------")
+
+    distinct_count = words.distinct().count()
+    print("Total distinct words found:", distinct_count)
+    print("------------------------------------------")
+```
+
+### Q2 - Output
+Total distinct words found: **77,639**
+
+![Exercise 2 - output](ex2_output.png)
